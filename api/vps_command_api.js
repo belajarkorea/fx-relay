@@ -4,17 +4,20 @@ export const config = {
 
 export default async function handler(req) {
   const url = new URL(req.url);
-  const hasAction = url.searchParams.has("action") || url.pathname.includes("live_bridge.php");
+  const isCompiler = url.searchParams.get("target") === "compiler" || url.pathname.includes("vps_compiler.php");
+  const hasAction = !isCompiler && (url.searchParams.has("action") || url.pathname.includes("live_bridge.php"));
 
-  if (req.method === "GET" && !hasAction) {
+  if (req.method === "GET" && !hasAction && !isCompiler) {
     return new Response(JSON.stringify({ ok: true, relay: "vercel-edge" }), {
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  const targetUrl = hasAction
-    ? `https://alexisvaganza.xyz/drfile_fx/live_bridge.php${url.search}`
-    : "https://alexisvaganza.xyz/drfile_fx/vps_command_api.php";
+  const targetUrl = isCompiler
+    ? `https://alexisvaganza.xyz/drfile_fx/vps_compiler.php${url.search}`
+    : hasAction
+      ? `https://alexisvaganza.xyz/drfile_fx/live_bridge.php${url.search}`
+      : "https://alexisvaganza.xyz/drfile_fx/vps_command_api.php";
 
   const init = {
     method: req.method,
